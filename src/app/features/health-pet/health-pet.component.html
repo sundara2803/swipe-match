@@ -1,0 +1,294 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/profile-search"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Health Buddy</ion-title>
+    <div slot="end" class="streak-badge" *ngIf="(pet?.streak || 0) > 0">🔥 {{ pet?.streak }}d streak</div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="health-content">
+
+  <!-- ===== PET SECTION ===== -->
+  <div class="pet-section" [ngClass]="'mood-' + pet?.mood">
+    <div class="pet-scene">
+
+      <!-- Animated CSS Pet -->
+      <div class="pet-character">
+        <div class="pet-ears">
+          <div class="ear left"></div>
+          <div class="ear right"></div>
+        </div>
+        <div class="pet-head">
+          <div class="pet-face">
+            <div class="eyes">
+              <div class="eye left"><div class="pupil"></div></div>
+              <div class="eye right"><div class="pupil"></div></div>
+            </div>
+            <div class="cheeks">
+              <div class="cheek left"></div>
+              <div class="cheek right"></div>
+            </div>
+            <div class="mouth" [ngClass]="pet?.mood"></div>
+          </div>
+        </div>
+        <div class="pet-torso">
+          <div class="pet-paw left"></div>
+          <div class="pet-paw right"></div>
+        </div>
+        <div class="pet-feet">
+          <div class="foot left"></div>
+          <div class="foot right"></div>
+        </div>
+      </div>
+
+      <!-- Score Ring -->
+      <div class="score-ring-wrap">
+        <svg class="score-ring" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="10"/>
+          <circle cx="60" cy="60" r="50" fill="none"
+            [attr.stroke]="getScoreColor()"
+            stroke-width="10"
+            stroke-linecap="round"
+            [style.strokeDasharray]="getCircumference()"
+            [style.strokeDashoffset]="getOffset()"
+            transform="rotate(-90 60 60)"
+            style="transition: stroke-dashoffset 0.8s ease"/>
+          <text x="60" y="54" text-anchor="middle" font-size="22" font-weight="bold" fill="white">{{ pet?.healthScore }}</text>
+          <text x="60" y="70" text-anchor="middle" font-size="10" fill="rgba(255,255,255,0.8)">Health Score</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Pet Info -->
+    <div class="pet-info">
+      <div class="pet-name-row">
+        <ng-container *ngIf="!editingName">
+          <h2 class="pet-name">{{ pet?.name }}</h2>
+          <button class="rename-btn" (click)="startRenamePet()">✏️</button>
+        </ng-container>
+        <ng-container *ngIf="editingName">
+          <input class="name-input" [(ngModel)]="petNameInput" (keyup.enter)="savePetName()" />
+          <button class="save-btn" (click)="savePetName()">✅</button>
+        </ng-container>
+        <span class="level-chip">Lv {{ pet?.level }}</span>
+      </div>
+      <div class="mood-row">
+        <span class="mood-emoji">{{ getMoodEmoji() }}</span>
+        <span class="mood-label" [ngClass]="'mood-' + pet?.mood">{{ pet?.mood | titlecase }}</span>
+      </div>
+      <p class="pet-message">{{ pet?.message }}</p>
+    </div>
+  </div>
+
+  <!-- ===== QUICK STATS ===== -->
+  <div class="quick-stats-bar">
+    <div class="q-stat">
+      <div class="q-icon">💧</div>
+      <div class="q-val">{{ health?.water?.glasses }}/{{ health?.water?.goalGlasses }}</div>
+      <div class="q-lbl">Water</div>
+    </div>
+    <div class="q-stat">
+      <div class="q-icon">👟</div>
+      <div class="q-val">{{ (health?.fitness?.steps || 0) | number }}</div>
+      <div class="q-lbl">Steps</div>
+    </div>
+    <div class="q-stat">
+      <div class="q-icon">🔥</div>
+      <div class="q-val">{{ getTotalCalories() }}</div>
+      <div class="q-lbl">kcal</div>
+    </div>
+    <div class="q-stat">
+      <div class="q-icon">😴</div>
+      <div class="q-val">{{ health?.sleep?.hours || 0 }}h</div>
+      <div class="q-lbl">Sleep</div>
+    </div>
+    <div class="q-stat">
+      <div class="q-icon">🌸</div>
+      <div class="q-val">{{ getSelfCareCount() }}/6</div>
+      <div class="q-lbl">Self-care</div>
+    </div>
+  </div>
+
+  <!-- ===== WATER ===== -->
+  <mat-card class="section-card">
+    <mat-card-header>
+      <div class="card-title-row">
+        <span class="section-icon">💧</span>
+        <mat-card-title>Hydration</mat-card-title>
+        <span class="section-count">{{ health?.water?.glasses }}/{{ health?.water?.goalGlasses }} glasses</span>
+      </div>
+    </mat-card-header>
+    <mat-card-content>
+      <mat-progress-bar mode="determinate" [value]="getWaterPercent()" color="primary" class="progress-bar"></mat-progress-bar>
+      <div class="water-glasses-grid">
+        <div *ngFor="let g of getWaterArray(); let i = index"
+          class="water-glass"
+          [class.filled]="i < (health?.water?.glasses || 0)"
+          (click)="onWaterGlassClick(i)">
+          💧
+        </div>
+      </div>
+      <div class="btn-row">
+        <button mat-stroked-button class="action-btn" (click)="addWater()">+ Add Glass</button>
+        <button mat-stroked-button class="action-btn warn-btn" (click)="removeWater()">− Remove</button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ===== FITNESS ===== -->
+  <mat-card class="section-card">
+    <mat-card-header>
+      <div class="card-title-row">
+        <span class="section-icon">🏃</span>
+        <mat-card-title>Fitness</mat-card-title>
+        <span class="section-count">{{ health?.fitness?.steps | number }} / {{ health?.fitness?.stepsGoal | number }} steps</span>
+      </div>
+    </mat-card-header>
+    <mat-card-content>
+      <label class="field-label">Steps Today</label>
+      <div class="steps-input-row">
+        <input class="text-input" type="number" [(ngModel)]="stepsInput" (change)="onStepsChange()" placeholder="e.g. 5000" />
+        <mat-progress-bar mode="determinate" [value]="getStepsPercent()" color="accent" class="progress-bar inline-progress"></mat-progress-bar>
+      </div>
+
+      <label class="field-label mt">Log Workout</label>
+      <div class="chip-grid">
+        <div *ngFor="let wt of workoutTypes"
+          class="chip"
+          [class.chip-selected]="selectedWorkoutType === wt.value"
+          (click)="selectWorkoutType(wt.value)">
+          {{ wt.icon }} {{ wt.label }}
+        </div>
+      </div>
+      <div class="inline-input-row">
+        <input class="text-input small" type="number" [(ngModel)]="workoutMinutesInput" placeholder="Minutes" />
+        <button mat-raised-button color="primary" (click)="addWorkout()" [disabled]="!selectedWorkoutType || !workoutMinutesInput">Log</button>
+      </div>
+      <div class="logged-badge" *ngIf="(health?.fitness?.workoutMinutes || 0) > 0">
+        ✅ {{ health?.fitness?.workoutMinutes }} min {{ health?.fitness?.workoutType }} logged
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ===== CALORIES ===== -->
+  <mat-card class="section-card">
+    <mat-card-header>
+      <div class="card-title-row">
+        <span class="section-icon">🍎</span>
+        <mat-card-title>Calories</mat-card-title>
+        <span class="section-count">{{ getTotalCalories() }} / {{ health?.calories?.calorieGoal }} kcal</span>
+      </div>
+    </mat-card-header>
+    <mat-card-content>
+      <mat-progress-bar mode="determinate" [value]="getCaloriePercent()" [color]="getCalorieColor()" class="progress-bar"></mat-progress-bar>
+
+      <label class="field-label mt">Meal Type</label>
+      <div class="chip-grid">
+        <div *ngFor="let mt of mealTypes"
+          class="chip"
+          [class.chip-selected]="selectedMealType === mt.value"
+          (click)="selectedMealType = mt.value">
+          {{ mt.icon }} {{ mt.label }}
+        </div>
+      </div>
+
+      <div class="meal-add-row">
+        <input class="text-input" [(ngModel)]="mealNameInput" placeholder="Food name" />
+        <input class="text-input small" type="number" [(ngModel)]="mealCaloriesInput" placeholder="kcal" />
+        <button mat-raised-button color="primary" (click)="addMeal()" [disabled]="!mealNameInput || !mealCaloriesInput">Add</button>
+      </div>
+
+      <div class="meals-list" *ngIf="health?.calories?.meals?.length">
+        <div *ngFor="let meal of health?.calories?.meals" class="meal-item">
+          <span class="meal-icon">{{ getMealIcon(meal.mealType) }}</span>
+          <div class="meal-info">
+            <span class="meal-name">{{ meal.name }}</span>
+            <span class="meal-time">{{ meal.time }}</span>
+          </div>
+          <span class="meal-cals">{{ meal.calories }} kcal</span>
+          <button mat-icon-button class="delete-btn" (click)="removeMeal(meal.id)">
+            <mat-icon>delete_outline</mat-icon>
+          </button>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ===== SLEEP ===== -->
+  <mat-card class="section-card">
+    <mat-card-header>
+      <div class="card-title-row">
+        <span class="section-icon">😴</span>
+        <mat-card-title>Sleep</mat-card-title>
+        <span class="section-count">{{ sleepHoursInput }}h / {{ health?.sleep?.goalHours }}h goal</span>
+      </div>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="sleep-display">
+        <span class="sleep-hours-big">{{ sleepHoursInput }}h</span>
+        <input type="range" min="0" max="12" step="0.5"
+          [(ngModel)]="sleepHoursInput"
+          (input)="onSleepChange()"
+          class="sleep-slider" />
+      </div>
+      <label class="field-label">Sleep Quality</label>
+      <div class="chip-grid">
+        <div *ngFor="let q of sleepQualities"
+          class="chip"
+          [class.chip-selected]="selectedSleepQuality === q.value"
+          (click)="selectSleepQuality(q.value)">
+          {{ q.icon }} {{ q.label }}
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ===== SELF-CARE ===== -->
+  <mat-card class="section-card">
+    <mat-card-header>
+      <div class="card-title-row">
+        <span class="section-icon">🌸</span>
+        <mat-card-title>Self Care</mat-card-title>
+        <span class="section-count">{{ getSelfCareCount() }}/6 done</span>
+      </div>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="selfcare-grid">
+        <div *ngFor="let item of selfCareItems"
+          class="selfcare-item"
+          [class.selfcare-done]="health?.selfCare?.[item.key]"
+          (click)="toggleSelfCare(item.key)">
+          <span class="sc-icon">{{ item.icon }}</span>
+          <span class="sc-label">{{ item.label }}</span>
+          <span class="sc-check">{{ health?.selfCare?.[item.key] ? '✅' : '' }}</span>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- ===== DAILY ACTIVITIES ===== -->
+  <mat-card class="section-card last-card">
+    <mat-card-header>
+      <div class="card-title-row">
+        <span class="section-icon">✅</span>
+        <mat-card-title>Daily Activities</mat-card-title>
+        <span class="section-count">{{ getActivitiesCount() }}/{{ health?.activities?.length }} done</span>
+      </div>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="activities-list">
+        <div *ngFor="let act of health?.activities"
+          class="activity-item"
+          [class.activity-done]="act.completed"
+          (click)="toggleActivity(act.id)">
+          <span class="act-icon">{{ act.icon }}</span>
+          <span class="act-label">{{ act.label }}</span>
+          <span class="act-check">{{ act.completed ? '✅' : '⬜' }}</span>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+</ion-content>
