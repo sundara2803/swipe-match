@@ -11,11 +11,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ProfileSearchComponent } from './features/profile-search/profile-search/profile-search.component';
 import { ProfileSwipeComponent } from './features/profile-swipe/profile-swipe/profile-swipe.component';
 import { ProfileDetailComponent } from './features/profile-detail/profile-detail/profile-detail.component';
-import { HealthPetComponent } from './features/health-pet/health-pet.component';
 import { FormsModule } from '@angular/forms';
 
 @NgModule({
@@ -23,8 +21,7 @@ import { FormsModule } from '@angular/forms';
     AppComponent,
     ProfileSearchComponent,
     ProfileSwipeComponent,
-    ProfileDetailComponent,
-    HealthPetComponent
+    ProfileDetailComponent
   ],
   imports: [
     BrowserModule,
@@ -37,7 +34,6 @@ import { FormsModule } from '@angular/forms';
     MatCardModule,
     MatToolbarModule,
     MatSnackBarModule,
-    MatProgressBarModule,
     FormsModule
   ],
   providers: [
